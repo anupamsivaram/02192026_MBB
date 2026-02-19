@@ -1,0 +1,209 @@
+import React, { useState } from "react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { motion } from "framer-motion";
+
+const data = {
+  "Products/Services": {
+    "CPG": "Household products (cleaning agents, beauty products, snacks, pet foods)",
+    "Oil & Gas": "Upstream oil & gas; downstream chemicals and plastics",
+    "Manufacturing": "Mechanical/physical/chemical transformation into new products",
+    "Financial Services": "Deposit services, credit cards, loans, underwriting, wealth management",
+    "Healthcare": "Patient care in hospitals, clinics, emergency departments",
+    "Private Equity": "Non-public equity (LBOs, VC, growth, distressed)",
+    "Pharmaceuticals": "Patent-protected and generic drug manufacturing",
+    "Airline": "Air transportation for passengers and cargo",
+    "Media": "Print, audio, and video content creation and distribution",
+    "Technology": "Hardware, software, internet services, semiconductors"
+  },
+  "Revenue": {
+    "CPG": "Volume sold + brand premium",
+    "Oil & Gas": "Volume sold; global commodity pricing",
+    "Manufacturing": "Volume sold; sometimes brand premium",
+    "Financial Services": "Interest spread + fees",
+    "Healthcare": "Net patient service revenue minus bad debt",
+    "Private Equity": "Investment returns + management fees",
+    "Pharmaceuticals": "Drug sales; insurer reimbursements",
+    "Airline": "Ticket sales, baggage fees, freight",
+    "Media": "Advertising + subscriptions",
+    "Technology": "Product sales, ads, subscriptions, IT services"
+  },
+  "Costs": {
+    "CPG": "Marketing + raw materials",
+    "Oil & Gas": "Extraction + labor + licensing",
+    "Manufacturing": "Process efficiency + capital investment",
+    "Financial Services": "Overhead, salaries, bad debt",
+    "Healthcare": "Salaries, facilities, equipment",
+    "Private Equity": "Deal expenses, admin, travel",
+    "Pharmaceuticals": "R&D + clinical trials + marketing",
+    "Airline": "Fuel + aircraft + labor + airport fees",
+    "Media": "Production + marketing + studios",
+    "Technology": "R&D; hardware components; high fixed semiconductor costs"
+  },
+  "Customers": {
+    "CPG": "Retailers and end consumers",
+    "Oil & Gas": "Governments, utilities, industrial buyers",
+    "Manufacturing": "Consumers or businesses",
+    "Financial Services": "Consumers, businesses, institutional investors",
+    "Healthcare": "Patients",
+    "Private Equity": "Portfolio companies + institutional investors",
+    "Pharmaceuticals": "Doctors, insurers, patients",
+    "Airline": "Passengers and freight shippers",
+    "Media": "Viewers + advertisers",
+    "Technology": "Consumers and B2B clients"
+  },
+  "Key Trends": {
+    "CPG": "Private label growth + DTC",
+    "Oil & Gas": "Price volatility + shale",
+    "Manufacturing": "Automation + reshoring",
+    "Financial Services": "Consolidation + aging demographics",
+    "Healthcare": "Pay-for-performance + telemedicine",
+    "Private Equity": "Larger deal sizes + pressure on valuations",
+    "Pharmaceuticals": "Generic competition + patent cliffs",
+    "Airline": "Low-cost carrier competition + high fixed costs",
+    "Media": "Streaming + cord cutting",
+    "Technology": "AI, cloud, IoT, freemium models"
+  }
+};
+
+export default function IndustryDuolingo() {
+  const categories = Object.keys(data);
+  const industries = Object.keys(data[categories[0]]);
+
+  const [currentCategory, setCurrentCategory] = useState(categories[0]);
+  const [cards, setCards] = useState(shuffleCards(categories[0]));
+  const [placements, setPlacements] = useState({});
+  const [score, setScore] = useState(0);
+  const [flash, setFlash] = useState(null);
+  const [showAnswers, setShowAnswers] = useState(false);
+
+  function shuffleCards(category) {
+    return Object.entries(data[category])
+      .map(([industry, text], index) => ({ id: index, industry, text }))
+      .sort(() => Math.random() - 0.5);
+  }
+
+  function nextQuestion() {
+    const randomCategory = categories[Math.floor(Math.random() * categories.length)];
+    setCurrentCategory(randomCategory);
+    setCards(shuffleCards(randomCategory));
+    setPlacements({});
+    setShowAnswers(false);
+  }
+
+  function handleDrop(industry, cardId) {
+    if (!showAnswers) {
+      setPlacements({ ...placements, [cardId]: industry });
+    }
+  }
+
+  function checkAnswers() {
+    let correct = 0;
+    cards.forEach(card => {
+      if (placements[card.id] === card.industry) correct++;
+    });
+
+    if (correct === cards.length) {
+      setScore(score + 1);
+      setFlash("green");
+    } else {
+      setFlash("red");
+      setShowAnswers(true);
+    }
+
+    setTimeout(() => setFlash(null), 600);
+  }
+
+  const flashColor =
+    flash === "green"
+      ? "bg-green-200"
+      : flash === "red"
+      ? "bg-red-200"
+      : "bg-slate-50";
+
+  return (
+    <div className={`min-h-screen transition-colors duration-300 ${flashColor} p-8`}>
+      <div className="max-w-7xl mx-auto">
+        <h1 className="text-3xl font-bold mb-4">Industry Drag & Drop Trainer</h1>
+        <p className="text-lg mb-6">Category: <span className="font-semibold">{currentCategory}</span></p>
+
+        {!showAnswers && (
+          <>
+            <div className="grid grid-cols-5 gap-4 mb-10">
+              {industries.map(industry => (
+                <Card key={industry} className="rounded-2xl shadow-md">
+                  <CardContent className="p-3">
+                    <h2 className="font-semibold mb-3 text-sm">{industry}</h2>
+                    <div
+                      className="min-h-[100px] border-2 border-dashed rounded-xl p-2"
+                      onDragOver={e => e.preventDefault()}
+                      onDrop={e => {
+                        const id = e.dataTransfer.getData("cardId");
+                        handleDrop(industry, Number(id));
+                      }}
+                    >
+                      {cards.filter(card => placements[card.id] === industry).map(card => (
+                        <motion.div
+                          key={card.id}
+                          className="bg-indigo-100 p-2 rounded-xl mb-2 text-xs"
+                          layout
+                        >
+                          {card.text}
+                        </motion.div>
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+
+            <div className="mb-10">
+              <h2 className="font-semibold mb-4">Answer Bank</h2>
+              {cards.filter(card => !placements[card.id]).map(card => (
+                <motion.div
+                  key={card.id}
+                  draggable
+                  onDragStart={e => e.dataTransfer.setData("cardId", card.id)}
+                  className="bg-indigo-200 p-3 rounded-2xl mb-3 cursor-grab shadow text-sm"
+                  whileHover={{ scale: 1.02 }}
+                >
+                  {card.text}
+                </motion.div>
+              ))}
+            </div>
+          </>
+        )}
+
+        {showAnswers && (
+          <div className="mb-10 bg-white p-6 rounded-2xl shadow-lg">
+            <h2 className="text-xl font-bold mb-4">Correct Answers</h2>
+            <table className="w-full text-sm border">
+              <thead>
+                <tr className="bg-slate-200">
+                  <th className="border p-2">Industry</th>
+                  <th className="border p-2">Correct Answer</th>
+                </tr>
+              </thead>
+              <tbody>
+                {Object.entries(data[currentCategory]).map(([industry, text]) => (
+                  <tr key={industry}>
+                    <td className="border p-2 font-semibold">{industry}</td>
+                    <td className="border p-2">{text}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="mt-4 text-sm text-gray-600">Hit "Next" to continue.</p>
+          </div>
+        )}
+
+        <div className="flex gap-4">
+          {!showAnswers && <Button onClick={checkAnswers}>Check</Button>}
+          <Button variant="outline" onClick={nextQuestion}>Next</Button>
+        </div>
+
+        <p className="mt-6 font-semibold">Score: {score}</p>
+      </div>
+    </div>
+  );
+}
